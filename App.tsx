@@ -27,7 +27,7 @@ const newsId = () => `${Date.now()}.${Math.random().toString().slice(2)}`;
 function App() {
   // --- Game State ---
   const [gameStarted, setGameStarted] = useState(false);
-  const [aiEnabled, setAiEnabled] = useState(isAiAvailable);
+  const [aiEnabled, setAiEnabled] = useState(() => isAiAvailable());
 
   const [grid, setGrid] = useState<Grid>(() => createEmptyGrid(GRID_SIZE));
   const [stats, setStats] = useState<CityStats>({ money: INITIAL_MONEY, population: 0, day: 1 });
@@ -371,7 +371,6 @@ function App() {
       ) : (
         <StartScreen
           onStart={handleStart}
-          aiAvailable={isAiAvailable}
           defaultGridSize={GRID_SIZE}
           onPreviewGrid={setWorld}
           onPlayWithFriends={() => setShowLobby(true)}

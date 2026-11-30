@@ -6,10 +6,12 @@ import React, { useRef, useState } from 'react';
 import { CityStats, Grid } from '../types';
 import { GRID_SIZE_OPTIONS, SavedLayout, createEmptyGrid, parseLayout } from '../services/layoutFile';
 import { CloseIcon, FileCheckIcon, UploadIcon } from './Icons';
+import { hasBuildKey, hasUserKey, isAiAvailable, setUserApiKey } from '../services/geminiService';
+
+const REPO_URL = 'https://github.com/srivarmaa/sky-metropolis';
 
 interface StartScreenProps {
   onStart: (aiEnabled: boolean, savedStats: CityStats | null) => void;
-  aiAvailable: boolean;
   defaultGridSize: number;
   // Shows the chosen map behind the menu
   onPreviewGrid: (grid: Grid) => void;
@@ -17,8 +19,37 @@ interface StartScreenProps {
   onOpenStudio: () => void;
 }
 
-const StartScreen: React.FC<StartScreenProps> = ({ onStart, aiAvailable, defaultGridSize, onPreviewGrid, onPlayWithFriends, onOpenStudio }) => {
-  const [aiEnabled, setAiEnabled] = useState(aiAvailable);
+const StartScreen: React.FC<StartScreenProps> = ({ onStart, defaultGridSize, onPreviewGrid, onPlayWithFriends, onOpenStudio }) => {
+  const [aiAvailable, setAiAvailable] = useState(isAiAvailable);
+  const [aiEnabled, setAiEnabled] = useState(isAiAvailable);
+  const [usingOwnKey, setUsingOwnKey] = useState(hasUserKey);
+  const [keyDraft, setKeyDraft] = useState('');
+  const [keyMessage, setKeyMessage] = useState('');
+
+  const saveKey = () => {
+    try {
+      const ok = setUserApiKey(keyDraft);
+      setKeyDraft('');
+      setAiAvailable(ok);
+      setAiEnabled(ok);
+      setUsingOwnKey(ok);
+      setKeyMessage('Gemini key saved in this browser.');
+    } catch (error) {
+      setKeyMessage(error instanceof Error ? `Could not save Gemini key: ${error.message}` : 'Could not save Gemini key.');
+    }
+  };
+
+  const forgetKey = () => {
+    try {
+      setUserApiKey('');
+      setAiAvailable(false);
+      setAiEnabled(false);
+      setUsingOwnKey(false);
+      setKeyMessage('Saved Gemini key removed.');
+    } catch (error) {
+      setKeyMessage(error instanceof Error ? `Could not remove Gemini key: ${error.message}` : 'Could not remove Gemini key.');
+    }
+  };
   const [gridSize, setGridSize] = useState(defaultGridSize);
   const [uploaded, setUploaded] = useState<{ name: string; layout: SavedLayout } | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
@@ -135,7 +166,7 @@ const StartScreen: React.FC<StartScreenProps> = ({ onStart, aiAvailable, default
                     {aiEnabled && <span className="flex h-2 w-2 rounded-full bg-cyan-400 animate-pulse"></span>}
                 </span>
                 <span className="text-xs text-slate-500 group-hover:text-slate-400 transition-colors">
-                    {aiAvailable ? 'Enable dynamic quests & news events via Gemini API' : 'Unavailable — no Gemini API key configured'}
+                    {aiAvailable ? 'Enable dynamic quests & news events via Gemini API' : 'Paste your own Gemini API key below to turn it on'}
                 </span>
                 </div>
                 
@@ -150,6 +181,46 @@ const StartScreen: React.FC<StartScreenProps> = ({ onStart, aiAvailable, default
                 <div className="w-11 h-6 bg-slate-700 rounded-full peer peer-focus:ring-2 peer-focus:ring-cyan-500/40 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-slate-300 after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-cyan-600 peer-checked:after:bg-white"></div>
                 </div>
             </label>
+
+            {!hasBuildKey && (
+              <div className="mt-4 pt-4 border-t border-slate-700/50">
+                {usingOwnKey ? (
+                  <div className="flex items-center justify-between gap-3 text-xs">
+                    <span className="text-cyan-300">Using your Gemini key (saved in this browser only)</span>
+                    <button onClick={forgetKey} className="font-bold text-slate-400 hover:text-white underline underline-offset-2">Forget key</button>
+                  </div>
+                ) : (
+                  <form onSubmit={(e) => { e.preventDefault(); if (keyDraft.trim()) saveKey(); }} className="flex flex-col gap-2">
+                    <div className="flex gap-2">
+                      <input
+                        type="password"
+                        value={keyDraft}
+                        onChange={(e) => setKeyDraft(e.target.value)}
+                        placeholder="Gemini API key"
+                        autoComplete="off"
+                        spellCheck={false}
+                        aria-label="Your Gemini API key"
+                        className="flex-1 min-w-0 bg-slate-900/70 text-slate-100 text-sm rounded-lg px-3 py-2 border border-slate-600 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-cyan-500/40"
+                      />
+                      <button
+                        type="submit"
+                        disabled={!keyDraft.trim()}
+                        className="px-3 py-2 text-sm font-bold rounded-lg bg-cyan-600 hover:bg-cyan-500 disabled:opacity-40 disabled:hover:bg-cyan-600"
+                      >
+                        Save
+                      </button>
+                    </div>
+                    <span className="text-[10px] text-slate-500">
+                      Free key at{' '}
+                      <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer" className="text-cyan-400 hover:underline">aistudio.google.com/apikey</a>.
+                      {' '}Stored only in this browser and sent only to Google.
+                    </span>
+                    {keyMessage && <span className="text-[10px] text-cyan-300" role="status">{keyMessage}</span>}
+                  </form>
+                )}
+                {usingOwnKey && keyMessage && <span className="mt-2 block text-[10px] text-cyan-300" role="status">{keyMessage}</span>}
+              </div>
+            )}
             </div>
 
             <button 
@@ -175,15 +246,23 @@ const StartScreen: React.FC<StartScreenProps> = ({ onStart, aiAvailable, default
               <span className="block text-[10px] font-medium text-slate-400 uppercase tracking-widest mt-0.5">Design your own landmarks · AI skill file</span>
             </button>
 
-            <div className="mt-8 text-center">
-                <a 
-                    href="https://github.com/srivarmaa" 
-                    target="_blank" 
-                    rel="noreferrer" 
+            <div className="mt-8 flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
+                <a
+                    href="https://github.com/srivarmaa"
+                    target="_blank"
+                    rel="noreferrer"
                     className="inline-flex items-center gap-2 text-xs text-slate-500 hover:text-cyan-400 transition-colors font-mono group"
                 >
                     <span>Reimagined by</span>
                     <span className="font-bold group-hover:underline decoration-cyan-500/50 underline-offset-2">@srivarmaa</span>
+                </a>
+                <a
+                    href={REPO_URL}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1.5 text-xs font-bold font-mono px-2.5 py-1 rounded-md bg-amber-400/10 text-amber-300 border border-amber-400/30 hover:bg-amber-400/20 hover:text-amber-200 transition-colors"
+                >
+                    ⭐ Star on GitHub
                 </a>
             </div>
         </div>
