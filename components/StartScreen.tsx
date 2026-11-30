@@ -177,13 +177,13 @@ const StartScreen: React.FC<StartScreenProps> = ({ onStart, aiAvailable, default
 
             <div className="mt-8 text-center">
                 <a 
-                    href="https://x.com/ammaar" 
+                    href="https://github.com/srivarmaa" 
                     target="_blank" 
                     rel="noreferrer" 
                     className="inline-flex items-center gap-2 text-xs text-slate-500 hover:text-cyan-400 transition-colors font-mono group"
                 >
-                    <span>Created by</span>
-                    <span className="font-bold group-hover:underline decoration-cyan-500/50 underline-offset-2">@ammaar</span>
+                    <span>Reimagined by</span>
+                    <span className="font-bold group-hover:underline decoration-cyan-500/50 underline-offset-2">@srivarmaa</span>
                 </a>
             </div>
         </div>
