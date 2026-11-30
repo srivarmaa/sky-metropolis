@@ -7,9 +7,31 @@ import { AIGoal, BuildingType, CityStats, Grid, NewsItem } from "../types";
 import { BUILDINGS } from "../constants";
 
 // AI features are optional: without a key the game runs with quests and news disabled.
-export const isAiAvailable = Boolean(process.env.API_KEY);
+// The key comes from the build (GEMINI_API_KEY) or from the player, who can paste their
+// own key on the start screen. A player's key is kept only in this browser's localStorage.
+const USER_KEY_STORAGE = 'skymetropolis.geminiKey';
+const buildKey = process.env.API_KEY || '';
 
-const ai = isAiAvailable ? new GoogleGenAI({ apiKey: process.env.API_KEY }) : null;
+const readUserKey = (): string => {
+  try { return localStorage.getItem(USER_KEY_STORAGE) ?? ''; } catch { return ''; }
+};
+
+let ai: GoogleGenAI | null = null;
+const connect = (key: string) => { ai = key ? new GoogleGenAI({ apiKey: key }) : null; };
+connect(buildKey || readUserKey());
+
+export const hasBuildKey = Boolean(buildKey);
+export const isAiAvailable = () => ai !== null;
+export const hasUserKey = () => !hasBuildKey && Boolean(readUserKey());
+
+// Saves (or, with an empty string, forgets) the player's own key. Returns whether AI is now available.
+export const setUserApiKey = (key: string): boolean => {
+  const trimmed = key.trim();
+  if (trimmed) localStorage.setItem(USER_KEY_STORAGE, trimmed);
+  else localStorage.removeItem(USER_KEY_STORAGE);
+  if (!hasBuildKey) connect(trimmed);
+  return isAiAvailable();
+};
 
 const modelId = 'gemini-2.5-flash';
 
