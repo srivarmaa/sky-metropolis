@@ -425,7 +425,7 @@ const UIOverlay: React.FC<UIOverlayProps> = ({
       
       {/* Credits */}
       <div className="absolute bottom-1 right-2 md:right-4 text-[8px] md:text-[9px] text-white/30 font-mono text-right pointer-events-auto hover:text-white/60 transition-colors">
-        <a href="https://x.com/ammaar" target="_blank" rel="noreferrer">Created by @ammaar</a>
+        <a href="https://github.com/srivarmaa" target="_blank" rel="noreferrer">Reimagined by @srivarmaa</a>
       </div>
     </div>
   );
